@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Тест — Генетика пола (Matrix)</title>
+  <style>
+    :root{
+      --bg:#050805;
+      --green:#38ff6a;
+      --green2:#19c94a;
+      --dim:#0c2a14;
+      --card:#07140b;
+      --card2:#061108;
+      --warn:#ffcc00;
+      --bad:#ff4d4d;
+      --good:#39ff6a;
+      --muted:#9beeb0;
+      --shadow: 0 10px 30px rgba(0,0,0,.55);
+      --radius: 16px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: var(--mono);
+      color: var(--green);
+      background: var(--bg);
+      overflow-x:hidden;
+      min-height:100vh;
+    }
+
+    /* Matrix rain canvas */
+    #matrix{
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: #000;
+      display:block;
+    }
+    /* Soft overlay for readability */
+    .veil{
+      position: fixed;
+      inset:0;
+      z-index:1;
+      background: radial-gradient(80% 60% at 50% 20%, rgba(0,0,0,.35), rgba(0,0,0,.72));
+      pointer-events:none;
+    }
+
+    /* Main container */
+    .wrap{
+      position: relative;
+      z-index: 2;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 22px 14px 60px;
+    }
+
+    header{
+      border: 1px solid rgba(56,255,106,.25);
+      background: linear-gradient(180deg, rgba(7,20,11,.85), rgba(6,17,8,.72));
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      padding: 18px 16px;
+    }
+    .title{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:14px;
+      flex-wrap:wrap;
+    }
+    h1{
+      margin:0;
+      font-size: 22px;
+      letter-spacing: .5px;
+      text-shadow: 0 0 18px rgba(56,255,106,.15);
+    }
+    .sub{
+      margin-top: 8px;
+      color: rgba(155,238,176,.9);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .statusbar{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      font-size: 12px;
+      color: rgba(155,238,176,.9);
+      padding: 8px 10px;
+      border: 1px dashed rgba(56,255,106,.25);
+      border-radius: 12px;
+      background: rgba(5,8,5,.35);
+      min-width: 250px;
+    }
+    .pill{
+      padding: 3px 8px;
+      border: 1px solid rgba(56,255,106,.3);
+      border-radius: 999px;
+      background: rgba(7,20,11,.55);
+      color: rgba(155,238,176,.95);
+      white-space:nowrap;
+    }
+
+    details.hint{
+      margin-top: 14px;
+      border: 1px solid rgba(56,255,106,.22);
+      background: linear-gradient(180deg, rgba(7,20,11,.75), rgba(6,17,8,.58));
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      overflow:hidden;
+    }
+    details.hint summary{
+      cursor:pointer;
+      padding: 12px 14px;
+      list-style:none;
+      user-select:none;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-size: 14px;
+      color: rgba(155,238,176,.95);
+      border-bottom: 1px solid rgba(56,255,106,.18);
+      background: rgba(0,0,0,.18);
+    }
+    details.hint summary::-webkit-details-marker{display:none}
+    .caret{
+      width: 10px; height: 10px;
+      border-right: 2px solid rgba(56,255,106,.85);
+      border-bottom: 2px solid rgba(56,255,106,.85);
+      transform: rotate(-45deg);
+      transition: transform .2s ease;
+      margin-left: 4px;
+    }
+    details[open] .caret{ transform: rotate(45deg); }
+    .hintbox{
+      padding: 12px 14px 14px;
+      color: rgba(155,238,176,.9);
+      font-size: 13px;
+      line-height:1.45;
+    }
+    .hintbox textarea{
+      width:100%;
+      min-height: 110px;
+      resize: vertical;
+      border-radius: 12px;
+      border: 1px solid rgba(56,255,106,.25);
+      background: rgba(0,0,0,.25);
+      color: rgba(155,238,176,.95);
+      padding: 10px 10px;
+      font-family: var(--mono);
+      outline:none;
+    }
+    .hintbox textarea:focus{
+      border-color: rgba(56,255,106,.55);
+      box-shadow: 0 0 0 3px rgba(56,255,106,.08);
+    }
+    .note{
+      margin-top: 10px;
+      color: rgba(155,238,176,.75);
+      font-size: 12px;
+    }
+
+    /* Question cards */
+    .grid{
+      margin-top: 16px;
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .card{
+      border: 1px solid rgba(56,255,106,.22);
+      background: linear-gradient(180deg, rgba(7,20,11,.82), rgba(6,17,8,.62));
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      position:relative;
+    }
+    .card::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      background: linear-gradient(90deg, rgba(56,255,106,.05), transparent 40%, rgba(56,255,106,.03));
+      opacity:.7;
+    }
+    .cardHead{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(56,255,106,.14);
+      background: rgba(0,0,0,.16);
+    }
+    .qnum{
+      color: rgba(155,238,176,.95);
+      font-size: 12px;
+    }
+    .tag{
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(56,255,106,.25);
+      background: rgba(0,0,0,.22);
+      color: rgba(155,238,176,.9);
+      white-space:nowrap;
+    }
+    .qtext{
+      padding: 12px 14px 6px;
+      font-size: 14px;
+      color: rgba(56,255,106,.98);
+      line-height:1.45;
+    }
+    .options{
+      padding: 8px 10px 12px;
+      display:grid;
+      gap:8px;
+    }
+    label.opt{
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      padding: 10px 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(56,255,106,.18);
+      background: rgba(0,0,0,.18);
+      cursor:pointer;
+      transition: transform .06s ease, border-color .2s ease, background .2s ease;
+    }
+    label.opt:hover{
+      border-color: rgba(56,255,106,.45);
+      background: rgba(0,0,0,.25);
+    }
+    label.opt:active{ transform: scale(.995); }
+    input[type="radio"]{
+      margin-top: 2px;
+      accent-color: var(--green);
+      cursor:pointer;
+    }
+    .optText{
+      color: rgba(155,238,176,.95);
+      font-size: 13px;
+      line-height:1.35;
+    }
+
+    /* Feedback states */
+    .correct{
+      border-color: rgba(57,255,106,.8) !important;
+      background: rgba(57,255,106,.08) !important;
+      box-shadow: 0 0 0 3px rgba(57,255,106,.08);
+    }
+    .wrong{
+      border-color: rgba(255,77,77,.85) !important;
+      background: rgba(255,77,77,.07) !important;
+      box-shadow: 0 0 0 3px rgba(255,77,77,.07);
+    }
+    .cardResult{
+      padding: 10px 14px 14px;
+      font-size: 12px;
+      color: rgba(155,238,176,.9);
+      border-top: 1px dashed rgba(56,255,106,.18);
+      display:none;
+    }
+    .cardResult b{ color: var(--green); }
+    .cardResult .explain{ color: rgba(155,238,176,.8); }
+
+    /* Controls */
+    .controls{
+      margin-top: 14px;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      border: 1px solid rgba(56,255,106,.22);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(7,20,11,.82), rgba(6,17,8,.62));
+      box-shadow: var(--shadow);
+      padding: 12px 14px;
+    }
+    .btns{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    button{
+      font-family: var(--mono);
+      font-size: 13px;
+      color: rgba(5,8,5,.95);
+      background: var(--green);
+      border: 1px solid rgba(56,255,106,.65);
+      border-radius: 14px;
+      padding: 10px 14px;
+      cursor:pointer;
+      transition: transform .06s ease, filter .2s ease;
+      box-shadow: 0 10px 22px rgba(0,0,0,.35);
+    }
+    button:hover{ filter: brightness(1.05); }
+    button:active{ transform: scale(.99); }
+    button.secondary{
+      background: rgba(0,0,0,.25);
+      color: rgba(155,238,176,.95);
+      border-color: rgba(56,255,106,.28);
+      box-shadow:none;
+    }
+    .summary{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:flex-end;
+      color: rgba(155,238,176,.95);
+      font-size: 13px;
+    }
+    .resultLine{
+      margin-top: 10px;
+      border: 1px solid rgba(56,255,106,.22);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(7,20,11,.78), rgba(6,17,8,.55));
+      box-shadow: var(--shadow);
+      padding: 12px 14px;
+      color: rgba(155,238,176,.95);
+      font-size: 13px;
+      line-height:1.45;
+      display:none;
+    }
+    .resultLine strong{ color: var(--green); }
+    .muted{ color: rgba(155,238,176,.75); }
+
+    footer{
+      margin-top: 18px;
+      text-align:center;
+      color: rgba(155,238,176,.55);
+      font-size: 11px;
+    }
+
+    @media (min-width: 820px){
+      .grid{ grid-template-columns: 1fr 1fr; }
+      .card{ min-height: 260px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="matrix"></canvas>
+  <div class="veil"></div>
+
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <div>
+          <h1>Онлайн-тест (Matrix): Генетика пола</h1>
+          <div class="sub">
+            Тема: механизмы определения пола • гомо/гетерогаметность • X-сцепленное наследование (гемофилия, дальтонизм).<br/>
+            <span class="muted">Формат: один правильный ответ, подсветка, прогресс, результат.</span>
+          </div>
+        </div>
+        <div class="statusbar">
+          <span class="pill">Прогресс: <b id="progress">0</b> / 10</span>
+          <span class="pill">Результат: <b id="score">—</b></span>
+        </div>
+      </div>
+
+      <details class="hint">
+        <summary><span class="caret"></span><b>Подсказка</b> (сюда можно вставить теорию/код)</summary>
+        <div class="hintbox">
+          <textarea placeholder="Вставьте сюда свою теорию/опорные формулы/схемы (не влияет на тест). Например: XX/XY, ZZ/ZW, X-сцепленное рецессивное..."></textarea>
+          <div class="note">Совет: для X-сцепленных задач удобно помнить: у мальчика один X, поэтому рецессивная мутация на X проявляется чаще.</div>
+        </div>
+      </details>
+    </header>
+
+    <main>
+      <div id="questions" class="grid" aria-live="polite"></div>
+
+      <div class="controls">
+        <div class="btns">
+          <button onclick="check()">check() — проверить</button>
+          <button class="secondary" onclick="resetQuiz()">reset() — сбросить</button>
+        </div>
+        <div class="summary">
+          <span class="pill">Отвечено: <b id="answered">0</b> / 10</span>
+          <span class="pill">Ошибок: <b id="mistakes">0</b></span>
+        </div>
+      </div>
+
+      <div id="resultLine" class="resultLine"></div>
+    </main>
+
+    <footer>© Matrix-style test • один файл • без библиотек • вопросы легко меняются в массиве <b>QUESTIONS</b>.</footer>
+  </div>
+
+  <script>
+    /***********************
+     * 1) ВОПРОСЫ (ЛЕГКО МЕНЯТЬ)
+     ***********************/
+    const QUESTIONS = [
+      {
+        tag: "XY",
+        q: "1) У человека мать XX, отец XY. Какова вероятность рождения мальчика?",
+        options: ["25%", "50%", "75%", "100%"],
+        answer: 1,
+        explain: "Отец даёт X или Y примерно поровну → соотношение полов ~ 1:1."
+      },
+      {
+        tag: "XY",
+        q: "2) Кто у человека является гетерогаметным полом?",
+        options: ["Женщина (XX)", "Мужчина (XY)", "Оба пола", "Ни один"],
+        answer: 1,
+        explain: "Гетерогаметный пол даёт разные гаметы. У человека это мужчина (X и Y)."
+      },
+      {
+        tag: "ZZ/ZW",
+        q: "3) У птиц система ZZ/ZW. Кто гетерогаметен?",
+        options: ["Самец (ZZ)", "Самка (ZW)", "Оба пола", "Зависит от вида"],
+        answer: 1,
+        explain: "У птиц самка ZW (разные гаметы), самец ZZ (одинаковые гаметы)."
+      },
+      {
+        tag: "Пчёлы",
+        q: "4) У пчёл самцы развиваются из неоплодотворённых яиц. Какой набор у самца?",
+        options: ["Диплоидный (2n)", "Гаплоидный (n)", "XX", "XY"],
+        answer: 1,
+        explain: "Гаплодиплоидия: самцы гаплоидны (n), самки диплоидны (2n)."
+      },
+      {
+        tag: "Средовое",
+        q: "5) У крокодилов пол может зависеть от температуры инкубации. Это пример…",
+        options: ["Хромосомного определения пола", "Средового (температурного) определения пола", "Сцепленного с Y наследования", "Митохондриального наследования"],
+        answer: 1,
+        explain: "Пол зависит от условий среды (температуры), а не от сочетания X/Y."
+      },
+      {
+        tag: "Гемофилия",
+        q: "6) Гемофилия — X-сцепленный рецессивный признак (Xʰ). Мать XᴴXʰ, отец XᴴY. Вероятность больного сына среди ВСЕХ детей?",
+        options: ["0%", "25%", "50%", "75%"],
+        answer: 1,
+        explain: "Больной сын: 1/2 (сын) × 1/2 (получит Xʰ от матери) = 1/4 = 25%."
+      },
+      {
+        tag: "Гемофилия",
+        q: "7) Отец болен гемофилией (XʰY), мать здорова и НЕ носительница (XᴴXᴴ). Кто будет носителем?",
+        options: ["Все сыновья", "Все дочери", "Все дети", "Никто"],
+        answer: 1,
+        explain: "Дочери получат Xʰ от отца и Xᴴ от матери → XᴴXʰ (носительницы)."
+      },
+      {
+        tag: "Дальтонизм",
+        q: "8) Дальтонизм — X-сцепленный рецессивный (Xᵈ). Мать XᴰXᵈ, отец XᴰY. Кто может быть дальтоником?",
+        options: ["Только сыновья", "Только дочери", "И сыновья, и дочери одинаково", "Никто"],
+        answer: 0,
+        explain: "Дочери получают Xᴰ от отца, поэтому при такой паре они не будут дальтоничками."
+      },
+      {
+        tag: "Родословная",
+        q: "9) Женщина видит нормально, но её отец — дальтоник (XᵈY). Каков наиболее вероятный генотип женщины?",
+        options: ["XᴰXᴰ", "XᴰXᵈ", "XᵈXᵈ", "XᴰY"],
+        answer: 1,
+        explain: "Отец передаёт дочери свой Xᵈ. Если она видит нормально, второй X — Xᴰ → XᴰXᵈ."
+      },
+      {
+        tag: "Комбо",
+        q: "10) Верно ли утверждение: «X-сцепленные рецессивные признаки чаще проявляются у мальчиков, потому что у них один X»?",
+        options: ["Да, верно", "Нет, неверно", "Верно только у птиц", "Верно только у пчёл"],
+        answer: 0,
+        explain: "У мальчика один X: если на нём рецессивная мутация, «перекрыть» нечем."
+      }
+    ];
+
+    /***********************
+     * 2) РЕНДЕР ТЕСТА
+     ***********************/
+    const qWrap = document.getElementById("questions");
+    const elProgress = document.getElementById("progress");
+    const elAnswered = document.getElementById("answered");
+    const elScore = document.getElementById("score");
+    const elMistakes = document.getElementById("mistakes");
+    const elResultLine = document.getElementById("resultLine");
+
+    function render(){
+      qWrap.innerHTML = "";
+      QUESTIONS.forEach((item, idx) => {
+        const card = document.createElement("section");
+        card.className = "card";
+        card.id = `card-${idx}`;
+
+        const head = document.createElement("div");
+        head.className = "cardHead";
+        head.innerHTML = `
+          <div class="qnum">[Q${idx+1}]</div>
+          <div class="tag">${escapeHtml(item.tag)}</div>
+        `;
+
+        const qtext = document.createElement("div");
+        qtext.className = "qtext";
+        qtext.textContent = item.q;
+
+        const opts = document.createElement("div");
+        opts.className = "options";
+
+        item.options.forEach((optText, oIdx) => {
+          const id = `q${idx}_o${oIdx}`;
+          const label = document.createElement("label");
+          label.className = "opt";
+          label.htmlFor = id;
+
+          label.innerHTML = `
+            <input type="radio" name="q${idx}" id="${id}" value="${oIdx}">
+            <div class="optText">${escapeHtml(optText)}</div>
+          `;
+
+          // update progress when student answers
+          label.addEventListener("click", () => {
+            // Let radio state update first
+            setTimeout(updateProgress, 0);
+          });
+
+          opts.appendChild(label);
+        });
+
+        const result = document.createElement("div");
+        result.className = "cardResult";
+        result.id = `res-${idx}`;
+
+        card.appendChild(head);
+        card.appendChild(qtext);
+        card.appendChild(opts);
+        card.appendChild(result);
+
+        qWrap.appendChild(card);
+      });
+
+      updateProgress();
+      elScore.textContent = "—";
+      elMistakes.textContent = "0";
+      elResultLine.style.display = "none";
+      elResultLine.textContent = "";
+    }
+
+    function escapeHtml(str){
+      return String(str)
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+    }
+
+    function getSelectedIndex(qIndex){
+      const radios = document.querySelectorAll(`input[name="q${qIndex}"]`);
+      for (const r of radios) if (r.checked) return Number(r.value);
+      return null;
+    }
+
+    function updateProgress(){
+      let answered = 0;
+      QUESTIONS.forEach((_, i) => {
+        if (getSelectedIndex(i) !== null) answered++;
+      });
+      elProgress.textContent = answered;
+      elAnswered.textContent = answered;
+    }
+
+    /***********************
+     * 3) ЛОГИКА check() / reset()
+     ***********************/
+    function check(){
+      let score = 0;
+      let mistakes = 0;
+
+      QUESTIONS.forEach((q, i) => {
+        const selected = getSelectedIndex(i);
+        const card = document.getElementById(`card-${i}`);
+        const labels = card.querySelectorAll("label.opt");
+        const res = document.getElementById(`res-${i}`);
+
+        // Clear old styles
+        labels.forEach(l => l.classList.remove("correct","wrong"));
+        res.style.display = "none";
+        res.innerHTML = "";
+
+        if (selected === null){
+          // Not answered: don't mark options, just show a gentle note
+          res.style.display = "block";
+          res.innerHTML = `<b>Нет ответа.</b> <span class="explain">Выберите один вариант и нажмите check().</span>`;
+          return;
+        }
+
+        // Mark correct and wrong
+        labels.forEach((l, idx) => {
+          if (idx === q.answer) l.classList.add("correct");
+          if (idx === selected && selected !== q.answer) l.classList.add("wrong");
+        });
+
+        if (selected === q.answer) score++;
+        else mistakes++;
+
+        res.style.display = "block";
+        res.innerHTML = `<b>${selected === q.answer ? "Верно ✅" : "Неверно ❌"}</b> <span class="explain">${escapeHtml(q.explain)}</span>`;
+      });
+
+      elScore.textContent = `${score} / ${QUESTIONS.length}`;
+      elMistakes.textContent = String(mistakes);
+      showResultComment(score, QUESTIONS.length);
+    }
+
+    function showResultComment(score, total){
+      const p = score / total;
+
+      let msg = "";
+      if (p >= 0.9) msg = "Отлично! Ты уверенно различаешь механизмы определения пола и X-сцепленное наследование.";
+      else if (p >= 0.7) msg = "Хороший результат! Повтори гетерогаметность и правила X-сцепленного рецессивного наследования.";
+      else if (p >= 0.5) msg = "Неплохо, но нужно укрепить базу: XX/XY, ZZ/ZW и как считать вероятность больного сына/носительницы.";
+      else msg = "Пока сложно — открой «Подсказку», повтори основные схемы и попробуй снова.";
+
+      elResultLine.style.display = "block";
+      elResultLine.innerHTML = `<strong>Итог:</strong> ${score} / ${total}. <span class="muted">${escapeHtml(msg)}</span>`;
+    }
+
+    function resetQuiz(){
+      // Uncheck radios + clear styles + reset counters
+      QUESTIONS.forEach((_, i) => {
+        const radios = document.querySelectorAll(`input[name="q${i}"]`);
+        radios.forEach(r => r.checked = false);
+
+        const card = document.getElementById(`card-${i}`);
+        const labels = card.querySelectorAll("label.opt");
+        labels.forEach(l => l.classList.remove("correct","wrong"));
+
+        const res = document.getElementById(`res-${i}`);
+        res.style.display = "none";
+        res.innerHTML = "";
+      });
+
+      elScore.textContent = "—";
+      elMistakes.textContent = "0";
+      elResultLine.style.display = "none";
+      elResultLine.textContent = "";
+      updateProgress();
+    }
+
+    // Make functions available for buttons
+    window.check = check;
+    window.resetQuiz = resetQuiz;
+
+    /***********************
+     * 4) MATRIX RAIN (canvas)
+     ***********************/
+    const canvas = document.getElementById("matrix");
+    const ctx = canvas.getContext("2d", { alpha: true });
+
+    const glyphs = "アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズヅブプエェケセテネヘメレヱゲゼデベペオォコソトノホモヨョロヲゴゾドボポヴン0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ#$%&*+-=?";
+    let columns = [];
+    let fontSize = 16;
+    let width = 0;
+    let height = 0;
+
+    function resize(){
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+
+      // Adjust font size a bit for small screens
+      fontSize = Math.max(14, Math.min(18, Math.floor(width / 70)));
+      const colCount = Math.floor(width / fontSize);
+
+      columns = new Array(colCount).fill(0).map(() => ({
+        y: Math.random() * height,
+        speed: 0.7 + Math.random() * 1.6
+      }));
+
+      ctx.font = `${fontSize}px ${getComputedStyle(document.body).fontFamily}`;
+    }
+
+    function draw(){
+      // Slightly transparent background for trail
+      ctx.fillStyle = "rgba(0, 0, 0, 0.08)";
+      ctx.fillRect(0, 0, width, height);
+
+      for (let i = 0; i < columns.length; i++){
+        const x = i * fontSize;
+        const col = columns[i];
+
+        // Random glyph
+        const text = glyphs[Math.floor(Math.random() * glyphs.length)];
+
+        // Brightness varies
+        const alpha = 0.35 + Math.random() * 0.45;
+        ctx.fillStyle = `rgba(56,255,106,${alpha})`;
+        ctx.fillText(text, x, col.y);
+
+        col.y += fontSize * col.speed;
+
+        // Reset column at bottom randomly
+        if (col.y > height + 100 && Math.random() > 0.965){
+          col.y = -Math.random() * 200;
+          col.speed = 0.7 + Math.random() * 1.6;
+        }
+      }
+
+      requestAnimationFrame(draw);
+    }
+
+    window.addEventListener("resize", resize);
+
+    // Init
+    render();
+    resize();
+    draw();
+  </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
